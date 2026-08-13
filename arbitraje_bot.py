@@ -22,7 +22,7 @@ from datetime import datetime
 
 # ====== CONFIGURACIÓN ======
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
-TELEGRAM_CHAT_ID = "6297682528"
+TELEGRAM_CHAT_IDS = ["6297682528", "13652448844"]
 UMBRAL_PORCENTAJE = 5.0          # % de diferencia para el aviso automático
 INTERVALO_SEGUNDOS = 60          # cada cuánto revisa la brecha en segundo plano
 COOLDOWN_MINUTOS = 30            # no repetir el aviso automático antes de este tiempo
@@ -150,15 +150,16 @@ def calcular_brecha():
 
 
 def enviar_telegram(mensaje):
-    try:
-        r = requests.post(
-            f"{TELEGRAM_API}/sendMessage",
-            data={"chat_id": TELEGRAM_CHAT_ID, "text": mensaje, "parse_mode": "HTML"},
-            timeout=10,
-        )
-        r.raise_for_status()
-    except Exception as e:
-        print(f"Error enviando Telegram: {e}")
+    for chat_id in TELEGRAM_CHAT_IDS:
+        try:
+            r = requests.post(
+                f"{TELEGRAM_API}/sendMessage",
+                data={"chat_id": chat_id, "text": mensaje, "parse_mode": "HTML"},
+                timeout=10,
+            )
+            r.raise_for_status()
+        except Exception as e:
+            print(f"Error enviando Telegram a {chat_id}: {e}")
 
 
 def revisar_comandos(offset):
@@ -181,7 +182,7 @@ def revisar_comandos(offset):
         texto = mensaje.get("text", "")
         chat_id = str(mensaje.get("chat", {}).get("id", ""))
 
-        if chat_id != TELEGRAM_CHAT_ID:
+        if chat_id not in TELEGRAM_CHAT_IDS:
             continue  # ignora mensajes de otros chats
 
         comando = texto.strip().lower()
